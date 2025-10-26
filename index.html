@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <!-- سياسة أمان المحتوى للسماح بالاتصالات الخارجية في Cordova -->
+    <meta http-equiv="Content-Security-Policy" content="default-src * 'self' data: gap: https://ssl.gstatic.com 'unsafe-eval' 'unsafe-inline'; style-src * 'self' 'unsafe-inline'; media-src *; img-src * 'self' data: content:; connect-src *;">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Clone</title>
+    <!-- ربط ملف الـ Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <!-- استيراد خط Cairo من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <!-- إضافة مكتبة Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <!-- مكتبة Video.js لمشغل الفيديو -->
+    <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+    
+    <!-- إضافة مظهر City الاحترافي لمشغل الفيديو -->
+    <link href="https://unpkg.com/@videojs/themes@1/dist/city/index.css" rel="stylesheet">
+
+    <style>
+        /* --- إعدادات عامة --- */
+        :root {
+            --primary-color: #e50914; /* أحمر نتفليكس */
+            --dark-color: #141414;    /* الخلفية الداكنة */
+            --light-color: #f5f5f1;   /* لون النص الفاتح */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            /* تطبيق الخط الجديد */
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--dark-color);
+            color: var(--light-color);
+        }
+
+        /* --- الشريط العلوي --- */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 3rem;
+            z-index: 100;
+            transition: background-color 0.4s;
+        }
+
+        .header.scrolled {
+            background-color: var(--dark-color);
+        }
+
+        .logo img {
+            height: 30px;
+        }
+
+        .navigation ul {
+            display: flex;
+            list-style: none;
+        }
+
+        .navigation ul li {
+            margin-left: 20px;
+        }
+
+        .navigation a {
+            color: var(--light-color);
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .user-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px; /* مسافة بين الأيقونات */
+        }
+
+        .icon {
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: var(--light-color);
+        }
+
+        /* --- شريط البحث --- */
+        .search-input-container {
+            position: absolute;
+            right: 80px; /* بجانب أيقونة الملف الشخصي */
+            width: 250px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-input-container.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .search-input-container input {
+            width: 100%;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: var(--light-color);
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .profile-icon {
+            height: 35px;
+            border-radius: 4px;
+        }
+
+        /* --- القسم الرئيسي (البطل) --- */
+        .hero {
+            position: relative;
+            height: 80vh; /* ارتفاع مناسب للهواتف */
+            /* ملاحظة: تأكد من وجود صورة الخلفية في المسار الصحيح */
+            background: url('images/hero-background.jpg') no-repeat center center/cover;
+            display: flex;
+            align-items: center;
+            padding: 0 3rem;
+        }
+
+        .hero-content {
+            max-width: 500px;
+            z-index: 2;
+        }
+
+        .hero-title {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .hero-description {
+            font-size: 1.1rem;
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 1rem;
+        }
+
+        .btn-play {
+            background-color: var(--light-color);
+            color: #000;
+        }
+
+        .btn-info {
+            background-color: rgba(109, 109, 110, 0.7);
+            color: var(--light-color);
+        }
+
+        /* تأثير التلاشي في الأسفل */
+        .hero-fade {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 7rem;
+            background: linear-gradient(180deg, transparent, rgba(20, 20, 20, 0.6), var(--dark-color));
+        }
+
+        /* --- صفوف المحتوى --- */
+        .content-rows {
+            padding: 0 3rem;
+            margin-top: -6rem; /* لرفع الصفوف لتتداخل قليلاً مع قسم البطل */
+            position: relative;
+            z-index: 10;
+        }
+
+        .row {
+            margin-bottom: 2rem;
+        }
+
+        .row-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .row-posters {
+            display: flex;
+            overflow-y: hidden; /* إخفاء شريط التمرير العمودي */
+            overflow-x: scroll; /* السماح بالتمرير الأفقي */
+            padding-bottom: 1rem; /* مساحة لإظهار ظل الصورة عند التكبير */
+        }
+
+        /* إخفاء شريط التمرير لمتصفحات Webkit (Chrome, Safari) */
+        .row-posters::-webkit-scrollbar {
+            display: none;
+        }
+
+        .poster {
+            object-fit: cover;
+            width: 180px;
+            max-height: 250px;
+            margin-left: 10px;
+            border-radius: 4px;
+            transition: transform 0.3s ease-in-out;
+            cursor: pointer;
+        }
+
+        .poster:hover {
+            transform: scale(1.08);
+        }
+
+        /* لون مؤقت للصور قبل تحميلها (Lazy Loading) */
+        .poster.lazy {
+            background-color: #252525;
+        }
+
+        /* --- تصميم مناسب للهواتف --- */
+        @media (max-width: 768px) {
+            .navigation {
+                display: none; /* إخفاء قائمة التنقل في الشاشات الصغيرة */
+            }
+            .header, .hero, .content-rows {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            .hero-title {
+                font-size: 1.8rem;
+            }
+            .hero-description {
+                font-size: 0.9rem;
+                width: 90%;
+            }
+            .poster {
+                width: 100px;
+                max-height: 150px;
+            }
+        }
+        /* --- قسم نتائج البحث --- */
+        .search-results-section {
+            padding: 0 3rem;
+            margin-top: 2rem;
+        }
+
+        /* --- النافذة المنبثقة (Modal) --- */
+        .modal-container {
+            display: none; /* مخفية بشكل افتراضي */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.75);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-container.show {
+            display: flex; /* إظهار النافذة */
+        }
+
+        .modal-content {
+            background-color: var(--dark-color);
+            border-radius: 8px;
+            width: 90%;
+            max-width: 850px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 1.8rem;
+            cursor: pointer;
+            background-color: var(--dark-color);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-banner img {
+            width: 100%;
+            height: auto;
+        }
+
+        .modal-details {
+            padding: 1.5rem;
+        }
+
+        .modal-meta {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: #ccc;
+        }
+
+        .modal-genres span {
+            background-color: #333;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            margin-left: 5px;
+        }
+
+        .modal-cast {
+            margin-top: 1.5rem;
+        }
+
+        .cast-list {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding: 1rem 0;
+        }
+
+        .cast-list::-webkit-scrollbar {
+            display: none;
+        }
+
+        .cast-member {
+            text-align: center;
+            width: 100px;
+            flex-shrink: 0;
+        }
+
+        .cast-member img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 0.5rem;
+            background-color: #333;
+        }
+
+        .cast-member p {
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+
+        /* --- قسم المواسم والحلقات في النافذة المنبثقة --- */
+        .modal-series-info {
+            display: none; /* مخفي افتراضيًا */
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #333;
+        }
+
+        .seasons-container {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #seasons-dropdown {
+            background-color: #333;
+            color: white;
+            padding: 0.5rem;
+            border: 1px solid #555;
+            border-radius: 4px;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .episodes-list {
+            max-height: 300px; /* تحديد ارتفاع أقصى للقائمة */
+            overflow-y: auto;
+            padding-right: 10px; /* مسافة لشريط التمرير */
+        }
+
+        .episode-item {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 0.5rem;
+            border-bottom: 1px solid #2a2a2a;
+            gap: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .episode-item:hover {
+            background-color: #252525;
+        }
+
+        .episode-item img {
+            width: 130px;
+            height: 75px;
+            object-fit: cover;
+            border-radius: 4px;
+            background-color: #222;
+        }
+
+        /* --- شاشة تسجيل الدخول --- */
+        .login-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--dark-color);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 1rem;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-form input {
+            padding: 1rem;
+            border-radius: 4px;
+            border: 1px solid #333;
+            background-color: #333;
+            color: var(--light-color);
+            font-family: 'Cairo', sans-serif;
+        }
+
+        /* --- نافذة المشغل المنبثقة --- */
+        .player-modal-container {
+            display: none; /* مخفية بشكل افتراضي */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .player-modal-container.show {
+            display: flex;
+        }
+
+        .player-modal-content {
+            width: 95%;
+            height: 95%;
+            position: relative;
+        }
+
+        .player-modal-close {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            background-color: var(--dark-color);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2001;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. الشريط العلوي -->
+    <header class="header">
+        <div class="logo">
+            <img src="images/logo.png" alt="Netflix Logo">
+        </div>
+        <nav class="navigation">
+            <ul>
+                <li><a href="#">الرئيسية</a></li>
+                <li><a href="#">مسلسلات</a></li>
+                <li><a href="#">أفلام</a></li>
+                <li><a href="#">الأحدث</a></li>
+                <li><a href="#">قائمتي</a></li>
+            </ul>
+        </nav>
+        <div class="user-actions">
+            <div class="search-input-container" id="search-input-container">
+                <input type="text" id="search-input" placeholder="ابحث عن أفلام أو مسلسلات...">
+            </div>
+            <i class="fas fa-search icon"></i>
+            <i class="fas fa-bell icon"></i>
+            <i class="fas fa-cog icon" id="settings-btn" title="الإعدادات"></i>
+            <img src="images/profile-icon.png" alt="Profile" class="profile-icon" />
+        </div>
+    </header>
+
+    <!-- 2. القسم الرئيسي (البطل) -->
+    <main class="hero">
+        <div class="hero-content">
+            <h1 class="hero-title">اسم الفيلم المميز</h1>
+            <p class="hero-description">
+                هنا وصف قصير ومثير للفيلم أو المسلسل الذي يتم عرضه بشكل بارز في الصفحة الرئيسية.
+            </p>
+            <div class="hero-buttons">
+                <button class="btn btn-play">▶ تشغيل</button>
+                <button class="btn btn-info">ⓘ معلومات إضافية</button>
+            </div>
+        </div>
+        <div class="hero-fade"></div>
+    </main>
+
+    <!-- 3. صفوف المحتوى -->
+    <section class="content-rows">
+        <!-- سيتم إنشاء الصفوف هنا باستخدام JavaScript -->
+    </section>
+
+    <section class="search-results-section" id="search-results-section" style="display: none;">
+        <h2 class="row-title">نتائج البحث</h2>
+    </section>
+
+    <!-- 4. النافذة المنبثقة (Modal) -->
+    <div class="modal-container" id="details-modal">
+        <div class="modal-content">
+            <i class="fas fa-times modal-close" id="modal-close-btn"></i>
+            <div class="modal-banner">
+                <img src="" alt="Movie Banner" id="modal-banner-img">
+            </div>
+            <div class="modal-details">
+                <h1 class="hero-title" id="modal-title">اسم الفيلم</h1>
+                <div class="modal-meta">
+                    <span id="modal-rating"></span>
+                    <span id="modal-release-date"></span>
+                </div>
+                <div class="modal-genres" id="modal-genres" style="margin-bottom: 1rem;">
+                    <!-- سيتم ملء الأنواع هنا -->
+                </div>
+                <p class="hero-description" id="modal-description">وصف تفصيلي للفيلم...</p>
+                <button class="btn btn-play" id="modal-play-btn">▶ تشغيل</button>
+                <div class="modal-cast">
+                    <h3 class="row-title" style="font-size: 1.2rem;">الممثلون</h3>
+                    <div class="cast-list" id="modal-cast-list"></div>
+                </div>
+                <div class="modal-series-info" id="modal-series-info">
+                    <h3 class="row-title" style="font-size: 1.2rem;">المواسم والحلقات</h3>
+                    <div class="seasons-container">
+                        <label for="seasons-dropdown">اختر الموسم:</label>
+                        <select id="seasons-dropdown"></select>
+                    </div>
+                    <div class="episodes-list" id="episodes-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. شاشة تسجيل الدخول -->
+    <div class="modal-container" id="login-screen">
+        <div class="logo" style="margin-bottom: 2rem;">
+            <img src="images/logo.png" alt="Netflix Logo" style="height: 50px;">
+        </div>
+        <form class="login-form" id="login-form">
+            <h2 style="text-align: center; margin-bottom: 1rem;">إعدادات سيرفر IPTV</h2>
+            <p style="text-align: center; color: #ccc; margin-bottom: 1rem;">تحتاج لإدخال هذه البيانات مرة واحدة فقط.</p>
+            <input type="text" id="iptv-url" placeholder="رابط السيرفر (مثال: http://domain.com:8080)" required>
+            <input type="text" id="iptv-username" placeholder="اسم المستخدم" required>
+            <input type="password" id="iptv-password" placeholder="كلمة المرور" required>
+            <button type="submit" class="btn btn-play" style="background-color: var(--primary-color); color: white;">حفظ وتسجيل الدخول</button>
+            <button type="button" id="login-close-btn" class="btn btn-info" style="margin-top: 10px;">إغلاق</button>
+
+        </form>
+    </div>
+
+    <!-- 6. نافذة المشغل المنبثقة -->
+    <div class="player-modal-container" id="player-modal">
+        <div class="player-modal-content">
+            <i class="fas fa-times player-modal-close" id="player-modal-close-btn"></i>
+            <!-- إضافة كلاس المظهر الجديد: vjs-theme-city -->
+            <video id="in-page-player" class="video-js vjs-theme-city vjs-big-play-centered" controls preload="auto" style="width: 100%; height: 100%;">
+            </video>
+            <!-- زر لفتح الفيديو في مشغل خارجي (للمتصفح) -->
+            <div style="position: absolute; bottom: 80px; left: 20px; z-index: 1; display: flex; gap: 10px;">
+                <button id="open-external-btn" class="btn btn-info" style="display: none;">
+                    <i class="fas fa-external-link-alt"></i> فتح بمشغل خارجي
+                </button>
+                <button id="open-new-tab-btn" class="btn btn-secondary" style="display: none;">
+                    <i class="fas fa-window-maximize"></i> فتح في تبويب جديد
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+    <!-- إضافة مكتبة videojs-http-streaming لدعم HLS -->
+    <script src="https://unpkg.com/@videojs/http-streaming/dist/videojs-http-streaming.min.js"></script>
+
+    <script>
+        // عند التحويل إلى Cordova، نستخدم 'deviceready' كنقطة بداية
+        // سيبقى 'DOMContentLoaded' يعمل للمتصفح العادي
+        document.addEventListener('deviceready', onDeviceReady, false);
+        document.addEventListener('DOMContentLoaded', onDeviceReady, false);
+
+        let isDeviceReady = false;
+        function onDeviceReady() {
+            if (isDeviceReady) return; // منع التنفيذ المزدوج
+            isDeviceReady = true;
+            const header = document.querySelector('.header');
+
+            // 1. تغيير خلفية الشريط العلوي عند التمرير
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 50) {
+                    header.classList.add('scrolled');
+                } else {
+                    header.classList.remove('scrolled');
+                }
+            });
+
+            // --- عناصر الواجهة ---
+            const contentRowsContainer = document.querySelector('.content-rows');
+            const modal = document.getElementById('details-modal');
+            const modalCloseBtn = document.getElementById('modal-close-btn');
+            const loginScreen = document.getElementById('login-screen');
+            const loginCloseBtn = document.getElementById('login-close-btn');
+            const loginForm = document.getElementById('login-form');
+            const settingsBtn = document.getElementById('settings-btn');
+
+            const searchIcon = document.querySelector('.fa-search');
+            const searchInputContainer = document.getElementById('search-input-container');
+            const searchInput = document.getElementById('search-input');
+
+            const playerModal = document.getElementById('player-modal');
+            const playerModalCloseBtn = document.getElementById('player-modal-close-btn');
+            const openExternalBtn = document.getElementById('open-external-btn');
+
+            const openNewTabBtn = document.getElementById('open-new-tab-btn');
+            let inPagePlayer; // سيتم تهيئة المشغل لاحقًا
+
+            let iptvCredentials = null;
+            let allVodData = []; // لتخزين جميع بيانات الأفلام
+
+            // --- إعدادات TMDB ---
+            // !! هام: استبدل هذا بمفتاح API الخاص بك من موقع The Movie Database
+            const TMDB_API_KEY = '44c214db3e148542892f77ea3ab09910';
+            const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+            const TMDB_IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500'; // لجلب البوسترات
+
+            // --- إعداد مشغل الفيديو ---
+            function initializePlayer() {
+                if (!inPagePlayer) {
+                    const playerOptions = {
+                        autoplay: true, fluid: true // يجعل المشغل يستجيب لحجم الحاوية
+                    };
+                    inPagePlayer = videojs('in-page-player', playerOptions);
+                }
+            }
+
+            // إغلاق نافذة المشغل
+            playerModalCloseBtn.addEventListener('click', () => {
+                playerModal.classList.remove('show');
+                if (inPagePlayer) {
+                    inPagePlayer.pause(); // إيقاف الفيديو
+                    inPagePlayer.reset(); // إعادة تعيين المشغل
+                }
+                openExternalBtn.style.display = 'none'; // إخفاء الزر عند الإغلاق
+                document.getElementById('in-page-player').style.display = 'block'; // التأكد من ظهور المشغل
+                document.getElementById('open-new-tab-btn').style.display = 'none'; // إخفاء الزر الإضافي
+            });
+
+            // إظهار نافذة الإعدادات
+            settingsBtn.addEventListener('click', () => {
+                loginScreen.style.display = 'flex';
+            });
+
+            // إغلاق نافذة الإعدادات
+            function closeLoginScreen() {
+                loginScreen.style.display = 'none';
+            }
+            loginCloseBtn.addEventListener('click', closeLoginScreen);
+            loginScreen.addEventListener('click', (e) => {
+                // إغلاق النافذة عند الضغط على الخلفية فقط
+                if (e.target === loginScreen) {
+                    closeLoginScreen();
+                }
+            });
+            
+            // دالة لجلب البيانات من IPTV API
+            async function fetchFromIptv(action, params = '') {
+                if (!iptvCredentials) return null;
+                const { serverUrl, username, password } = iptvCredentials;
+                const url = `${serverUrl}/player_api.php?username=${username}&password=${password}&action=${action}${params}`;
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error('Network response was not ok');
+                    return await response.json();
+                } catch (error) {
+                    console.error(`Error fetching action ${action}:`, error);
+                    alert('حدث خطأ أثناء الاتصال بالسيرفر. تأكد من الرابط والبيانات.');
+                    return null;
+                }
+            }
+
+            // دالة لجلب البيانات من TMDB API
+            async function fetchFromTmdb(endpoint, params = '') {
+                const url = `${TMDB_BASE_URL}${endpoint}?api_key=${TMDB_API_KEY}&${params}`;
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error('TMDB API response was not ok');
+                    const data = await response.json();
+                    // إذا كان الرد يحتوي على 'results' (قائمة)، أرجعها. وإلا، أرجع الكائن بأكمله (تفاصيل).
+                    return data.results !== undefined ? data.results : data;
+                } catch (error) {
+                    console.error(`Error fetching from TMDB endpoint ${endpoint}:`, error);
+                    return null; // إرجاع null للإشارة إلى حدوث خطأ
+                }
+            }
+
+            // دالة لعرض قائمة من المحتوى (أفلام/مسلسلات) في صفوف
+            function displayContent(contentList, containerElement) {
+                containerElement.innerHTML = ''; // مسح المحتوى الحالي
+                // ... (سيتم نقل منطق إنشاء الصفوف هنا)
+            }
+            // 3. إنشاء صفوف المحتوى من IPTV
+            // دالة لإنشاء وعرض صف محتوى واحد
+            function createRowFromTmdb(title, tmdbItems, contentType) {
+                if (!tmdbItems || tmdbItems.length === 0) {
+                    console.log(`No content found for: ${title}`);
+                    return;
+                }
+
+                const posters = tmdbItems.map(tmdbItem => {
+                    // ابحث عن تطابق في بيانات IPTV بناءً على العنوان
+                    const iptvMatch = allVodData.find(iptvItem => {
+                        const tmdbTitle = (tmdbItem.title || tmdbItem.name).toLowerCase();
+                        const iptvTitle = (iptvItem.name || iptvItem.title).toLowerCase();
+                        return iptvTitle.includes(tmdbTitle);
+                    });
+
+                    if (iptvMatch && tmdbItem.poster_path) {
+                        // إذا وجدنا تطابقًا، نستخدم بيانات IPTV للتشغيل وبيانات TMDB للعرض
+                        return `<img data-src="${TMDB_IMAGE_BASE_URL}${tmdbItem.poster_path}" 
+                                     alt="${tmdbItem.title || tmdbItem.name}" 
+                                     class="poster lazy" 
+                                     src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                                     data-content-id="${iptvMatch.type === 'movie' ? iptvMatch.stream_id : iptvMatch.series_id}" 
+                                     data-content-type="${iptvMatch.type}"
+                                     data-tmdb-id="${tmdbItem.id}">`;
+                    }
+                    return null;
+                }).filter(Boolean); // filter(Boolean) لإزالة أي قيم null
+
+                if (posters.length === 0) return; // لا تعرض الصف إذا لم يتم العثور على تطابقات
+
+                const rowHTML = `
+                    <div class="row">
+                        <h2 class="row-title">${title}</h2>
+                        <div class="row-posters">
+                            ${posters.join('')}
+                        </div>
+                    </div>
+                `;
+                contentRowsContainer.innerHTML += rowHTML;
+            }
+
+
+            async function createContentRows() {
+                contentRowsContainer.innerHTML = '<h1>جاري تحميل المحتوى...</h1>';
+
+                // الخطوة 1: جلب كل الأفلام والمسلسلات من IPTV وتخزينها للبحث المحلي
+                const allMovies = await fetchFromIptv('get_vod_streams');
+                const allSeries = await fetchFromIptv('get_series');
+                allVodData = [
+                    ...(allMovies || []).map(item => ({ ...item, type: 'movie' })),
+                    ...(allSeries || []).map(item => ({ ...item, type: 'series' }))
+                ];
+
+                if (allVodData.length === 0) {
+                    contentRowsContainer.innerHTML = '<h1>فشل تحميل المحتوى من سيرفر IPTV.</h1>';
+                    return;
+                }
+
+                contentRowsContainer.innerHTML = ''; // مسح رسالة التحميل
+
+                // الخطوة 2: جلب القوائم من TMDB بالتوازي
+                const [
+                    foreignMovies,
+                    arabicMovies,
+                    actionMovies,
+                    foreignSeries,
+                    arabicSeries,
+                    comedySeries
+                ] = await Promise.all([
+                    fetchFromTmdb('/movie/popular', `language=en-US&page=${getRandomPage()}`),
+                    fetchFromTmdb('/discover/movie', `language=ar-SA&with_original_language=ar&sort_by=popularity.desc&page=${getRandomPage()}`),
+                    fetchFromTmdb('/discover/movie', `with_genres=28&language=en-US&page=${getRandomPage()}`), // أفلام أكشن (ID: 28)
+                    fetchFromTmdb('/tv/popular', `language=en-US&page=${getRandomPage()}`),
+                    fetchFromTmdb('/discover/tv', `language=ar-SA&with_original_language=ar&sort_by=popularity.desc&page=${getRandomPage()}`),
+                    fetchFromTmdb('/discover/tv', `with_genres=35&language=en-US&page=${getRandomPage()}`) // مسلسلات كوميدية (ID: 35)
+                ]);
+
+                // الخطوة 3: إنشاء الصفوف بناءً على بيانات TMDB بعد مطابقتها مع محتوى IPTV
+                createRowFromTmdb('أفضل الأفلام الأجنبية', foreignMovies, 'movie');
+                createRowFromTmdb('أفضل الأفلام العربية', arabicMovies, 'movie');
+                createRowFromTmdb('أفلام أكشن', actionMovies, 'movie');
+                createRowFromTmdb('أفضل المسلسلات الأجنبية', foreignSeries, 'series');
+                createRowFromTmdb('أفضل المسلسلات العربية', arabicSeries, 'series');
+                createRowFromTmdb('مسلسلات كوميدية', comedySeries, 'series');
+
+                // تحديث قسم البطل بأول محتوى تم جلبه
+                const heroTmdbContent = foreignMovies ? foreignMovies[0] : null;
+                if (heroTmdbContent) {
+                    const heroIptvMatch = allVodData.find(iptvItem => {
+                         const tmdbTitle = (heroTmdbContent.title || heroTmdbContent.name).toLowerCase();
+                         const iptvTitle = (iptvItem.name || iptvItem.title).toLowerCase();
+                         return iptvItem.type === 'movie' && iptvTitle.includes(tmdbTitle);
+                    });
+
+                    if (heroTmdbContent.backdrop_path) {
+                        document.querySelector('.hero').style.backgroundImage = `url(https://image.tmdb.org/t/p/original${heroTmdbContent.backdrop_path})`;
+                    }
+                    document.querySelector('.hero-title').textContent = heroTmdbContent.title;
+                    document.querySelector('.hero-description').textContent = heroTmdbContent.overview;
+
+                    const heroPlayBtn = document.querySelector('.hero .btn-play');
+                    if (heroIptvMatch) {
+                        heroPlayBtn.onclick = () => playContent(heroIptvMatch, heroTmdbContent);
+                    } else {
+                        heroPlayBtn.style.display = 'none'; // إخفاء الزر إذا لم نجد تطابق
+                    }
+                }
+
+                // إضافة مستمعي النقر على البوسترات بعد إنشائها كلها (يجب أن تكون هنا بعد إضافة كل المحتوى)
+                addPosterClickListeners();
+                // إعداد التحميل الكسول للصور الجديدة
+                setupLazyLoading();
+            }
+
+            // دالة لتحديد نوع ملف الفيديو من الرابط
+            function getSourceType(url) {
+                if (url.endsWith('.m3u8')) {
+                    return 'application/x-mpegURL';
+                } else if (url.endsWith('.mp4')) {
+                    return 'video/mp4';
+                }
+                // For other types like mkv, ts, etc., browser support is not guaranteed.
+                // It's better to not specify a type and let video.js try to figure it out.
+                // Returning null will cause our new logic to omit the type attribute.
+                return null;
+            }
+
+            /**
+             * هذه دالة افتراضية. عند تحويل التطبيق لأندرويد،
+             * سيتم استدعاء دالة من إضافة Cordova/Capacitor لفتح مشغل خارجي.
+             * @param {string} url - رابط الفيديو.
+             * @param {string} title - عنوان الفيديو (اختياري).
+             */
+            function playWithExternalPlayer(url, title) {
+                // التحقق من وجود إضافة تشغيل الفيديو الخارجية
+                if (window.plugins && window.plugins.streamingMedia) {
+                    const options = {
+                        successCallback: () => { console.log("Video played"); },
+                        errorCallback: (e) => { console.log("Error streaming", e); alert('لا يمكن تشغيل الفيديو. قد لا يكون هناك مشغل مناسب مثبت.'); },
+                        orientation: 'landscape',
+                        shouldAutoClose: true,
+                        controls: true
+                    };
+                    // استدعاء الدالة من الإضافة لفتح قائمة اختيار المشغلات
+                    window.plugins.streamingMedia.playVideo(url, options);
+                } else {
+                    // حل بديل للمتصفحات على الهواتف
+                    console.log("Cordova plugin not found. Attempting to open URL directly.");
+                    window.open(url, '_blank');
+                }
+            }
+
+            // دالة مركزية للتوجه لصفحة المشاهدة
+            function playContent(iptvItem, tmdbItem = null, episode = null) {
+                const { serverUrl, username, password } = iptvCredentials;
+                let streamUrl;
+
+                if (episode) { // إذا كانت حلقة
+                    streamUrl = `${serverUrl}/series/${username}/${password}/${episode.id}.${episode.container_extension}`;
+                } else if (iptvItem.type === 'movie') { // إذا كان فيلم
+                    streamUrl = `${serverUrl}/movie/${username}/${password}/${iptvItem.stream_id}.${iptvItem.container_extension}`;
+                }
+
+                if (!streamUrl) return;
+
+                // --- منطق التشغيل المحدّث ---
+                // إذا كان التطبيق يعمل كتطبيق Cordova، استخدم المشغل الخارجي في الجهاز.
+                if (window.cordova) {
+                    const title = tmdbItem ? (tmdbItem.title || tmdbItem.name) : (iptvItem.name || iptvItem.title); // تحديد عنوان الفيديو
+                    playWithExternalPlayer(streamUrl, title); // التشغيل عبر مشغل خارجي
+                } else {
+                    // للمتصفحات العادية (لأغراض الاختبار)، نستخدم المشغل المدمج
+                    // ونوفر خيار الفتح في مشغل خارجي
+                    initializePlayer();
+ 
+                    const sourceType = getSourceType(streamUrl);
+                    // التشغيل مباشرة في المشغل المدمج
+                    inPagePlayer.src({ src: streamUrl, type: sourceType });
+ 
+                    // ربط زر "فتح بمشغل خارجي"
+                    openExternalBtn.onclick = () => {
+                        window.open(streamUrl, '_blank');
+                    };
+
+                    // إظهار نافذة المشغل
+                    playerModal.classList.add('show');
+                    document.getElementById('in-page-player').style.display = 'block';
+                    openExternalBtn.style.display = 'inline-block'; // إظهار الزر
+                    openNewTabBtn.style.display = 'none';
+                }
+            }
+
+            // دالة لإعداد التحميل الكسول للصور
+            function setupLazyLoading() {
+                const lazyImages = document.querySelectorAll('.poster.lazy');
+
+                const imageObserver = new IntersectionObserver((entries, observer) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const image = entry.target;
+                            image.src = image.dataset.src; // تحميل الصورة
+                            image.classList.remove('lazy'); // إزالة الكلاس لمنع إعادة المراقبة
+                            observer.unobserve(image); // إيقاف المراقبة عن هذه الصورة
+                        }
+                    });
+                });
+
+                lazyImages.forEach(image => {
+                    imageObserver.observe(image);
+                });
+            }
+
+            // دالة لتوليد رقم صفحة عشوائي
+            function getRandomPage(max = 20) {
+                // نختار صفحة عشوائية بين 1 و max
+                return Math.floor(Math.random() * max) + 1;
+            }
+
+            function addPosterClickListeners() {
+                document.querySelectorAll('.poster').forEach(poster => {
+                    poster.onclick = () => { // استخدام onclick لتجنب إضافة مستمعين مكررين
+                        const contentId = poster.dataset.contentId;
+                        const contentType = poster.dataset.contentType;
+                        const tmdbId = poster.dataset.tmdbId;
+                        const contentItem = allVodData.find(item =>
+                            (contentType === 'movie' && item.stream_id == contentId) ||
+                            (contentType === 'series' && item.series_id == contentId)
+                        );
+                        if (contentItem) {
+                            openModal(contentItem, tmdbId, contentType);
+                        }
+                    };
+                });
+            }
+
+            // وظيفة فتح النافذة المنبثقة لمحتوى IPTV (أفلام ومسلسلات)
+            async function openModal(contentItem, tmdbId, contentType) {
+                // إظهار النافذة المنبثقة مع حالة تحميل مبدئية
+                document.getElementById('modal-title').textContent = 'جاري التحميل...';
+                document.getElementById('modal-description').textContent = '';
+                document.getElementById('modal-banner-img').src = '';
+                document.getElementById('modal-rating').textContent = '';
+                document.getElementById('modal-release-date').textContent = '';
+                document.getElementById('modal-genres').innerHTML = '';
+                document.getElementById('modal-cast-list').innerHTML = '';
+                document.getElementById('modal-series-info').style.display = 'none';
+                document.getElementById('episodes-list').innerHTML = '';
+                modal.classList.add('show');
+
+                // جلب التفاصيل الكاملة من TMDB
+                const tmdbEndpointType = contentType === 'series' ? 'tv' : contentType;
+                const tmdbDetails = await fetchFromTmdb(`/${tmdbEndpointType}/${tmdbId}`, 'language=ar-SA&append_to_response=videos,credits');
+                
+                if (tmdbDetails) {
+                    const title = tmdbDetails.title || tmdbDetails.name;
+                    const overview = tmdbDetails.overview || 'لا يوجد وصف متاح.';
+                    const rating = tmdbDetails.vote_average ? `⭐ ${tmdbDetails.vote_average.toFixed(1)} / 10` : '';
+                    const releaseDate = tmdbDetails.release_date || tmdbDetails.first_air_date || '';
+                    const backdropPath = tmdbDetails.backdrop_path ? `https://image.tmdb.org/t/p/w780${tmdbDetails.backdrop_path}` : (contentItem.stream_icon || contentItem.cover);
+                    const genres = tmdbDetails.genres.map(g => `<span>${g.name}</span>`).join('');
+
+                    document.getElementById('modal-banner-img').src = backdropPath;
+                    document.getElementById('modal-title').textContent = title;
+                    document.getElementById('modal-description').textContent = overview;
+                    document.getElementById('modal-rating').textContent = rating;
+                    document.getElementById('modal-release-date').textContent = releaseDate;
+                    document.getElementById('modal-genres').innerHTML = genres;
+
+                    // عرض الممثلين
+                    const castListContainer = document.getElementById('modal-cast-list');
+                    if (tmdbDetails.credits && tmdbDetails.credits.cast) {
+                        const castMembers = tmdbDetails.credits.cast.slice(0, 10); // عرض أول 10 ممثلين
+                        castMembers.forEach(actor => {
+                            const actorPhoto = actor.profile_path
+                                ? `https://image.tmdb.org/t/p/w185${actor.profile_path}`
+                                : 'images/profile-icon.png'; // صورة افتراضية
+                            const castMemberHTML = `
+                                <div class="cast-member">
+                                    <img src="${actorPhoto}" alt="${actor.name}">
+                                    <p>${actor.name}</p>
+                                </div>`;
+                            castListContainer.innerHTML += castMemberHTML;
+                        });
+                    }
+
+                    // إخفاء/إظهار زر التشغيل الرئيسي وقسم المسلسلات
+                    const playBtn = document.getElementById('modal-play-btn');
+                    const seriesInfoSection = document.getElementById('modal-series-info');
+
+                    // ربط زر التشغيل في النافذة المنبثقة (للأفلام فقط)
+                    if (contentType === 'movie') {
+                        playBtn.style.display = 'inline-block'; // إظهار زر التشغيل للأفلام
+                        seriesInfoSection.style.display = 'none';
+                        playBtn.onclick = () => {
+                            playContent(contentItem, tmdbDetails);
+                        };
+                    } else {
+                        playBtn.style.display = 'none'; // إخفاء زر التشغيل الرئيسي للمسلسلات
+                        seriesInfoSection.style.display = 'block';
+                        // سيتم ربط التشغيل بكل حلقة على حدة لاحقًا
+                    }
+
+                    if (contentType === 'series') {
+                        playBtn.style.display = 'none'; // إخفاء زر التشغيل الرئيسي للمسلسلات
+                        seriesInfoSection.style.display = 'block';
+                        // جلب وعرض المواسم والحلقات
+                        const seriesData = await fetchFromIptv('get_series_info', `&series_id=${contentItem.series_id}`);
+                        if (seriesData && seriesData.episodes) {
+                            const seasons = Object.keys(seriesData.episodes);
+                            const seasonsDropdown = document.getElementById('seasons-dropdown');
+                            seasonsDropdown.innerHTML = seasons.map(s => `<option value="${s}">الموسم ${s}</option>`).join('');
+
+                            const displayEpisodes = (seasonNumber) => {
+                                const episodesList = document.getElementById('episodes-list');
+                                episodesList.innerHTML = '';
+                                const episodes = seriesData.episodes[seasonNumber];
+                                episodes.forEach(ep => {
+                                    const episodeElement = document.createElement('div');
+                                    episodeElement.className = 'episode-item';
+                                    episodeElement.title = `تشغيل الحلقة ${ep.episode_num}`;
+                                    episodeElement.innerHTML = `
+                                        <div class="episode-item" title="تشغيل الحلقة ${ep.episode_num}">
+                                            <img src="${ep.info.movie_image || 'images/profile-icon.png'}" alt="حلقة ${ep.episode_num}">
+                                            <div class="episode-info">
+                                                <p><b>الحلقة ${ep.episode_num}: ${ep.title || ''}</b></p>
+                                                <p style="font-size: 0.8rem; color: #ccc;">${ep.info.plot || ''}</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                    episodeElement.onclick = () => {
+                                        playContent(contentItem, tmdbDetails, ep);
+                                    };
+                                    episodesList.appendChild(episodeElement);
+                                });
+                            };
+
+                            seasonsDropdown.onchange = (e) => displayEpisodes(e.target.value);
+                            // عرض حلقات الموسم الأول افتراضيًا
+                            if (seasons.length > 0) {
+                                displayEpisodes(seasons[0]);
+                            }
+                        }
+                    }
+                } else {
+                    document.getElementById('modal-title').textContent = 'حدث خطأ أثناء جلب التفاصيل.';
+                }
+            }
+            modalCloseBtn.addEventListener('click', () => modal.classList.remove('show'));
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('show');
+                }
+            });
+
+            // --- منطق البحث ---
+            searchIcon.addEventListener('click', () => {
+                searchInputContainer.classList.toggle('active');
+                if (searchInputContainer.classList.contains('active')) {
+                    searchInput.focus();
+                    document.querySelector('.hero').style.display = 'none'; // إخفاء قسم البطل عند البحث
+                    contentRowsContainer.style.display = 'none'; // إخفاء صفوف المحتوى الأصلية
+                } else {
+                    searchInput.value = ''; // مسح البحث عند الإغلاق
+                    document.querySelector('.hero').style.display = 'flex'; // إظهار قسم البطل
+                    contentRowsContainer.style.display = 'block'; // إظهار صفوف المحتوى الأصلية
+                    document.getElementById('search-results-section').style.display = 'none'; // إخفاء نتائج البحث
+                }
+            });
+
+            searchInput.addEventListener('input', () => {
+                const query = searchInput.value.trim().toLowerCase();
+                const searchResultsSection = document.getElementById('search-results-section');
+                searchResultsSection.innerHTML = '<h2 class="row-title">نتائج البحث</h2>'; // مسح النتائج القديمة
+
+                if (query.length > 0) {
+                    const filteredContent = allVodData.filter(item =>
+                        (item.type === 'movie' && item.name.toLowerCase().includes(query)) ||
+                        (item.type === 'series' && item.title.toLowerCase().includes(query))
+                    );
+
+                    if (filteredContent.length > 0) {
+                        const postersHTML = filteredContent.map(item =>
+                            `<img src="${item.type === 'movie' ? item.stream_icon : item.cover}" 
+                                  alt="${item.type === 'movie' ? item.name : item.title}" 
+                                  class="poster" 
+                                  data-content-id="${item.type === 'movie' ? item.stream_id : item.series_id}" 
+                                  data-content-type="${item.type}"
+                                  data-tmdb-id="">` // TMDB ID is not available in simple search, so we leave it empty
+                                  // We can enhance this later to fetch TMDB ID for search results
+
+                        ).join('');
+
+                        const resultsRowHTML = `
+                            <div class="row-posters">
+                                ${postersHTML}
+                            </div>
+                        `;
+                        searchResultsSection.innerHTML += resultsRowHTML;
+                        searchResultsSection.style.display = 'block';
+                        addPosterClickListeners(); // إضافة مستمعي النقر لنتائج البحث
+                    } else {
+                        searchResultsSection.innerHTML += '<p style="padding: 1rem;">لا توجد نتائج مطابقة.</p>';
+                        searchResultsSection.style.display = 'block';
+                    }
+                } else {
+                    searchResultsSection.style.display = 'none';
+                }
+            });
+
+            // --- منطق تسجيل الدخول ---
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const serverUrl = document.getElementById('iptv-url').value.trim();
+                const username = document.getElementById('iptv-username').value.trim();
+                const password = document.getElementById('iptv-password').value.trim();
+
+                const authUrl = `${serverUrl}/player_api.php?username=${username}&password=${password}`;
+                try {
+                    const response = await fetch(authUrl);
+                    const data = await response.json();
+                    if (data.user_info && data.user_info.status === 'Active') {
+                        alert('تم حفظ الإعدادات وتسجيل الدخول بنجاح!'); iptvCredentials = { serverUrl, username, password };
+                        localStorage.setItem('iptvCredentials', JSON.stringify(iptvCredentials)); // حفظ بيانات الدخول
+                        closeLoginScreen();
+                        createContentRows();
+                    } else {
+                        alert(`فشل تسجيل الدخول. الرد من السيرفر: ${data.user_info.message || 'بيانات غير صحيحة'}`);
+                    }
+                } catch (error) {
+                    alert('لا يمكن الاتصال بالسيرفر. تأكد من صحة الرابط.');
+                }
+            });
+
+            function loadCredentialsAndInitialize() {
+                const savedCreds = localStorage.getItem('iptvCredentials');
+                if (savedCreds) {
+                    iptvCredentials = JSON.parse(savedCreds);
+                    // ملء الحقول في نافذة الإعدادات بالبيانات المحفوظة
+                    document.getElementById('iptv-url').value = iptvCredentials.serverUrl || '';
+                    document.getElementById('iptv-username').value = iptvCredentials.username || '';
+                    document.getElementById('iptv-password').value = iptvCredentials.password || '';
+                    
+                    createContentRows();
+                } else {
+                    // إذا لم تكن هناك بيانات، أظهر رسالة للمستخدم
+                    contentRowsContainer.innerHTML = '<h1>مرحباً بك! يرجى إضافة بيانات سيرفر IPTV من خلال أيقونة الإعدادات (⚙️) في الأعلى.</h1>';
+                }
+            }
+
+            // التحقق من وجود بيانات دخول محفوظة عند تحميل الصفحة
+            loadCredentialsAndInitialize();
+
+            // --- تسجيل Service Worker لـ PWA ---
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/sw.js')
+                        .then(registration => {
+                            console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                        })
+                        .catch(err => {
+                            console.log('ServiceWorker registration failed: ', err);
+                        });
+                });
+            }
+        }
+    </script>
+</body>
+</html>
